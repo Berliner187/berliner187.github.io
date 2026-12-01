@@ -1,132 +1,375 @@
-<!DOCTYPE html>
+<!doctype html>
+<!--
+  Elba landing page. One file, no JavaScript, no external requests.
+  EDIT before publishing:
+    1. REPO link (search for "github.com/Berliner187/elba-whiskey" - used in the Source button, install command and footer).
+    2. <link rel="canonical"> if you publish at a fixed address.
+    3. Screenshots: replace each .shot placeholder with the <img> shown in its comment.
+  Target phrases (used naturally in the copy): terminal password manager, local-first, offline password manager,
+  encrypted notes, Markdown notes editor, file encryption, folder encryption, open source, Rust, Argon2id,
+  XChaCha20-Poly1305, macOS, Linux, no cloud, no account.
+-->
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="shortcut icon" href="../../../img/favicon.png" type="image/png">
-    <link rel="stylesheet" href="../../../css/preloader.css">
-    <link rel="stylesheet" href="../../../css/styles.css">
-    <link rel="stylesheet" href="../../../css/const.css">
-    <!-- <link rel="stylesheet" href="../../../css/light.css"> -->
-    <link rel="stylesheet" type="text/css" href="../../../css/light.css" media="(prefers-color-scheme: light)" id="theme-link">
-    <link rel="stylesheet" type="text/css" href="../../../css/dark.css" media="(prefers-color-scheme: no-preference), (prefers-color-scheme: dark)" id="theme-link">
-    <title>Проекты • Эльба</title>
+<meta charset="utf-8">
+<title>Elba: terminal password manager, encrypted notes and files</title>
+<meta name="description" content="Local-first terminal password manager with encrypted Markdown notes and file encryption. Open source, written in Rust, no cloud, no account.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#03050d">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Elba: terminal password manager, encrypted notes and files">
+<meta property="og:description" content="Passwords, Markdown notes and encrypted files in one vault on your own machine. Open source, written in Rust.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2303050d'/%3E%3Cpath d='M8 7h16v4H13v3h9v4h-9v3h11v4H8z' fill='%232f6bff'/%3E%3C/svg%3E">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Elba", "alternateName": "Elba 2.0 Whiskey Uannar", "applicationCategory": "SecurityApplication", "applicationSubCategory": "Password manager", "operatingSystem": "macOS, Linux", "softwareVersion": "2.0.0-alpha", "description": "Local-first terminal password manager with encrypted Markdown notes and file encryption. Written in Rust, no cloud, no account.", "license": "https://opensource.org/license/mit", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Berliner187", "url": "https://github.com/Berliner187"}, "sameAs": ["https://github.com/Berliner187/elba-whiskey", "https://github.com/Berliner187/elba/tree/delta", "https://github.com/Berliner187/pwManager"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does Elba sync to the cloud?", "acceptedAnswer": {"@type": "Answer", "text": "No. Elba has no accounts and no network code. Your vault is one file on your disk. If you want it on another machine, copy the file yourself."}}, {"@type": "Question", "name": "Where is my data stored?", "acceptedAnswer": {"@type": "Answer", "text": "In a single file, by default ~/.elba/vault.elba. Use elba --vault PATH to keep it somewhere else, for example on an encrypted USB drive."}}, {"@type": "Question", "name": "Which systems does it run on?", "acceptedAnswer": {"@type": "Answer", "text": "macOS and Linux, in any modern terminal. Windows is not supported. A native macOS app is planned for the 3.x line."}}, {"@type": "Question", "name": "Can I recover a forgotten master password?", "acceptedAnswer": {"@type": "Answer", "text": "No. There is no reset and no backdoor. If the password is lost, the data is gone. Choose a long passphrase and keep a copy of the vault file."}}, {"@type": "Question", "name": "Has Elba been audited?", "acceptedAnswer": {"@type": "Answer", "text": "Not independently, not yet. The project is in alpha. It uses well-known libraries instead of custom cryptography, ships with self-tests, and documents what it does not protect against, but you should not trust it with anything you cannot afford to lose."}}, {"@type": "Question", "name": "Is it free and open source?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Elba is released under the MIT license and the source code is public."}}, {"@type": "Question", "name": "What happened to the Python version?", "acceptedAnswer": {"@type": "Answer", "text": "The Python line, called Delta, is no longer maintained and has weak key derivation. Version 2.0 is a new encrypted format written in Rust, so there is no importer yet. Do not keep using Delta for anything important."}}, {"@type": "Question", "name": "Why Rust?", "acceptedAnswer": {"@type": "Answer", "text": "Memory safety, a small fast binary, and good tooling for wiping secrets from memory. The core is written without unsafe code."}}]}</script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#03050d;
+  --fg:#f2f5ff;
+  --dim:#a3aed0;
+  --blue:#2f6bff;
+  --btn:#2457ff;
+  --link:#86adff;
+  --rule:rgba(47,107,255,.45);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono","DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.7 var(--mono);border-top:4px solid var(--blue);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{color:#fff}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.skip{position:absolute;left:-999px;top:0;background:#fff;color:#03050d;padding:.6rem 1rem;z-index:10}
+.skip:focus{left:0}
+.wrap{width:min(100% - 2.5rem,68rem);margin-inline:auto}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;align-items:baseline;justify-content:space-between;padding:1.1rem 0}
+.brand{font-weight:700;font-size:1.15rem;color:#fff;text-decoration:none;letter-spacing:.04em}
+.top nav{display:flex;flex-wrap:wrap;gap:.2rem 1.3rem;font-size:.92rem}
+.top nav a{color:var(--fg);text-decoration:none;border-bottom:1px solid transparent}
+.top nav a:hover{border-color:var(--blue)}
+
+/* hero */
+.hero{padding:2.2rem 0 3.2rem}
+.logo{margin:0 0 2.2rem;font:700 clamp(.36rem,1.52vw,1rem)/1.12 var(--mono);white-space:pre;overflow:hidden;color:var(--blue);user-select:none}
+h1{margin:0 0 1rem;max-width:30em;font-size:clamp(1.3rem,3.2vw,2rem);line-height:1.3;font-weight:700;letter-spacing:-.01em}
+.lead{margin:0 0 1.8rem;max-width:62ch;color:var(--dim)}
+.cta{display:flex;flex-wrap:wrap;gap:.8rem;margin:0 0 1.6rem}
+.btn{display:inline-block;padding:.7rem 1.3rem;border:2px solid var(--btn);border-radius:2px;background:var(--btn);color:#fff;font:700 1rem var(--mono);text-decoration:none}
+.btn:hover{background:#fff;border-color:#fff;color:#03050d}
+.btn.alt{background:transparent;color:var(--fg);border-color:var(--rule)}
+.btn.alt:hover{border-color:#fff;background:#fff;color:#03050d}
+.alpha{margin:0 0 2.2rem;max-width:72ch;padding:.8rem 1rem;border-left:4px solid var(--blue);background:rgba(47,107,255,.09);font-size:.92rem}
+.term{max-width:62ch;margin:0;padding:1rem 1.1rem;border:1px solid var(--rule);font-size:clamp(.66rem,2.7vw,.95rem);line-height:1.75}
+.term p{margin:0}
+.say{color:var(--dim);overflow-wrap:anywhere}
+.say b{color:#fff;font-weight:700}
+.caret{display:inline-block;width:.6em;height:1.05em;background:var(--blue);vertical-align:text-bottom}
+
+/* sections */
+main section{padding:3rem 0;border-top:1px solid var(--rule)}
+h2{margin:0 0 1.2rem;font-size:1.5rem;line-height:1.3}
+h2::before{content:"## ";content:"## " / "";color:var(--blue)}
+h3{margin:2rem 0 .8rem;font-size:1.08rem}
+h3::before{content:"### ";content:"### " / "";color:var(--blue)}
+p{margin:0 0 1rem;max-width:72ch}
+.text{max-width:72ch}
+dl{margin:0}
+.files{display:grid;grid-template-columns:max-content 1fr;gap:1.2rem 2.2rem;max-width:72ch}
+.files dt{color:var(--link);font-weight:700}
+.files dd{margin:0}
+.facts{display:grid;grid-template-columns:minmax(9rem,max-content) 1fr;gap:.9rem 2rem;max-width:76ch}
+.facts dt{color:var(--link);font-weight:700}
+.facts dd{margin:0}
+.limits{margin:0;padding-left:1.2rem;max-width:72ch}
+.limits li{margin:.4rem 0}
+.limits li::marker{color:var(--blue)}
+
+/* screenshots */
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1.4rem;margin:0;padding:0}
+figure{margin:0}
+.shot{display:grid;place-items:center;aspect-ratio:16/10;border:1px dashed var(--blue);color:var(--dim);font-size:.85rem;text-align:center;padding:1rem}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--rule)}
+figcaption{margin-top:.5rem;font-size:.88rem;color:var(--dim)}
+
+/* install */
+pre.code{margin:0 0 1rem;padding:1rem 1.1rem;max-width:72ch;overflow-x:auto;border:1px solid var(--rule);background:#070b18;color:#fff;font:inherit;font-size:.92rem;line-height:1.7}
+pre.code .c{color:var(--dim)}
+pre.code .p{color:var(--blue)}
+
+/* story */
+.story{list-style:none;margin:0;padding:0 0 0 1.6rem;border-left:2px solid var(--blue);max-width:76ch}
+.story li{position:relative;padding:0 0 2rem}
+.story li:last-child{padding-bottom:0}
+.story li::before{content:"";position:absolute;left:calc(-1.6rem - 6px);top:.55rem;width:10px;height:10px;background:var(--bg);border:2px solid var(--blue)}
+.story time{display:block;color:var(--link);font-weight:700}
+.story h3{margin:.1rem 0 .4rem}
+.story h3::before{content:""}
+.story p{margin:0}
+
+/* faq */
+details{max-width:72ch;border-bottom:1px solid var(--rule)}
+details:first-of-type{border-top:1px solid var(--rule)}
+summary{cursor:pointer;list-style:none;padding:.9rem 0;font-weight:700}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";content:"+ " / "";color:var(--blue)}
+details[open] summary::before{content:"- ";content:"- " / ""}
+details p{margin:0 0 1rem;color:var(--dim)}
+
+footer{padding:2.4rem 0 3.5rem;border-top:1px solid var(--rule);color:var(--dim);font-size:.9rem}
+footer p{max-width:none;margin:0 0 .5rem}
+footer nav{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;margin:0 0 1rem}
+
+@media (max-width:640px){
+  .files,.facts{grid-template-columns:1fr;gap:.2rem}
+  .files dd,.facts dd{margin-bottom:1rem}
+  .say b{display:none}
+  .btn{width:100%;text-align:center}
+}
+
+/* one orchestrated moment: the laser sweep over the logo, then the four first-start lines */
+@media (prefers-reduced-motion:no-preference){
+  .logo{
+    color:transparent;
+    background:linear-gradient(90deg,#2f6bff 0,#2f6bff 30%,#fff 33%,#26335f 36%,#26335f 100%);
+    background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;
+    animation:sweep 2.2s cubic-bezier(.45,.05,.3,1) .25s both;
+  }
+  .say{white-space:nowrap;overflow:hidden;max-width:100%;width:0;animation:type var(--t) steps(var(--n),end) var(--d) forwards}
+  .caret{opacity:0;animation:show 0s linear 8.77s forwards,blink 1.1s steps(1) 8.77s infinite}
+}
+@keyframes sweep{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes type{to{width:calc(var(--n) * 1ch)}}
+@keyframes show{to{opacity:1}}
+@keyframes blink{50%{background:transparent}}
+</style>
 </head>
-<body>
-    
-    <!-- START Прелоадер -->
-    <div id='preloader'>
-        <h1>Kozak</h1>
-        <h2>Проекты. Эльба</h2>
-        <img src="../../../img/loader.gif" alt="preloader">
+<body id="top">
+<a class="skip" href="#about">Skip to content</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top">elba</a>
+    <nav aria-label="Page sections">
+      <a href="#about">About</a>
+      <a href="#features">Features</a>
+      <a href="#security">Security</a>
+      <a href="#install">Install</a>
+      <a href="#story">History</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/Berliner187/elba-whiskey">Source</a>
+    </nav>
+  </header>
+
+  <section class="hero" aria-labelledby="title">
+<pre class="logo" aria-hidden="true">EEEEEEEEEEEEEE    LL                 BBBBBBBBBB           AAAAAAAAAAAAA
+                  LL                          BB         AA           AA
+                  LL                           BB
+                  LL                          BB
+EEEEEEEEEEEEEE    LL                 BBBBBBBBBB          AAAAAAAAAAAAAAA
+                  LL                 BB       BB         AA           AA
+                  LL                 BB        BB        AA           AA
+                  LL                 BB          BB      AA           AA
+                  LL                 BB           BB     AA           AA
+                  LL                 BB          BB      AA           AA
+EEEEEEEEEEEEEE    LLLLLLLLLLLLLLL    BBBBBBBBBBBB        AA           AA</pre>
+    <h1 id="title">Elba is a password manager, note keeper and file encryptor for your terminal.</h1>
+    <p class="lead">Passwords, Markdown notes and encrypted files live in one vault on your own machine. No account, no cloud, no network code. Open source, written in Rust.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/Berliner187/elba-whiskey">Source</a>
+      <a class="btn alt" href="#install">Build from source</a>
     </div>
-    <script src="../../../js/preloader.js">
-        loader(); 
-    </script>
-    <!-- END Прелоадер -->
-    
-    <!-- START Шапка -->
-    <header id="sidebar">
-        <!-- <script src="js/header.js"></script> -->
-        <h1>Kozak</h1>
-        <nav>
-            <ul class="nav-links">
-                <li><a class="buttons white" href="https://berliner187.github.io/">Профиль</a></li>
-                <li><a class="buttons white" href="https://berliner187.github.io/programming">Программирование</a></li>
-                <li><a class="buttons boom-color" href="https://berliner187.github.io/programming#elba">Эльба</a></li>
-                <li><a class="buttons accent-color" href="#contacts">Контакты</a></li>
-            </ul>
-        </nav>
-    </header>
-    <!-- END Шапка -->
-
-    <div id="content">
-        <div class="block-content">
-            <h2>Что такое Эльба?</h2>
-            <h3>Больше, чем менеджер паролей.</h3>
-            <!-- Блок с преимуществами -->
-            <div class="block-advantages">
-                <div>
-                    <img src="../../../img/icons/1.png" alt="">
-                    <h4>Стабильно</h4>
-                    <p class="p-discraption center">Стабильность обеспечивается многочисленными тестами и постоянным совершенствованием функций за счёт оптимизации использования ресурсов.</p>
-                </div>
-                <div>
-                    <img src="../../../img/icons/2.png" alt="">
-                    <h4>Быстро</h4>
-                    <p class="p-discraption center">Скорость работы остаётся высокой за счёт простой навигации. Всего в пару нажатий сможете сделать то, что задумали.</p>
-                </div>
-                <div>
-                    <img src="../../../img/icons/3.png" alt="">
-                    <h4>Безопасно</h4>
-                    <p class="p-discraption center">Комбинация симметричного шифрования и 256-битного хеширования создают мощное решение.</p>
-                </div>
-            </div>
-        </div>
-        
-        <!-- <hr> -->
-        <!-- <p class="p-discraption"> 
-            Эльба позволяет хранить ваши пароли от сервисов в безопасности, сохранить зашифрованные заметки в тайне и шифровать файлы любых типов.
-        </p> -->
-        <div class="block-content">
-            <h2>Зачем?</h2>
-            <hr>
-            <p>Ниже описаны три главные идеи, которые реализовывает Эльба.</p>
-            <h3>Идея первая</h3>
-            
-            <hr class="separator_hr">
-            <p class="p-discraption">При регистрации на различных сервисах, зачастую, требуется создать учётную запись. 
-                <br> Запоминать каждый раз новый сложный пароль - сложно. Использовать на всех сервисах один и тот же - небезопасно. 
-                <br><br> Эльба призвана генерировать новые сложные пароли от сервисов и хранить это все в одном месте, 
-                для этого нужно лишь ЕДИНОЖДЫ придумать сложный пароль, с помощью которого вы будете авторизироваться в Эльбе.
-            </p>
-            <div class="img-container-abouter">
-                <img src="../../../img/elba-resources.png" alt="">
-            </div>
-            
-            <br>
-            <br>
-            
-            <h3>Идея вторая</h3>
-            <hr class="separator_hr">
-            <p class="p-discraption">Также можно хранить заметки, которые хотите скрыть и в тайне сохранить.</p>
-            <div class="img-container-abouter">
-                <img src="../../../img/elba-notes.png" alt="">
-            </div>
-
-            <h3>Идея третья</h3>
-            <hr class="separator_hr">
-            <p class="p-discraption">Если хотите сохранить в конфиденциальности не только пароли и заметки, но и файлы, на нативном уровне в Эльбе реализована эта функция — шифрование файлов любых типов и размеров без потерь.</p>
-            <div class="img-container-abouter">
-                <img src="../../../img/elba-encryption.png" alt="">
-            </div>
-            
-            <!-- <h2>Стиль.</h2>
-            <h3>Кастомизируйте по своему вкусу.</h3> -->
-
-            <!-- Кнопки перехода -->
-            <div class="block-buttons">
-                <div>
-                    <span>Stable версия</span>
-                    <p>Стабильно. <br> Без излишеств.</p>
-                    <a target="_blank" class="button-redirect bg-redirect " href="https://github.com/Berliner187/elba">ИСХОДНЫЙ КОД</a>
-                </div>
-                <div>
-                    <span>Alpha версия</span>
-                    <p>Больше настроек. <br> Больше возможностей.</p>
-                    <a target="_blank" class="button-redirect bg-redirect " href="https://github.com/Berliner187/elba/tree/delta">ИСХОДНЫЙ КОД</a>
-                </div>
-            </div>
-
-            <div class="block-buttons">
-                <a href="manual.html">Руководство по установке ></a>
-            </div>
-        </div>
+    <p class="alpha"><strong>Alpha.</strong> Version 2.0.0_ALPHA, codename Whiskey Uannar. Elba has not been independently audited yet. Keep a backup of your vault file.</p>
+    <div class="term" aria-label="What Elba shows on first start">
+      <p class="say" style="--n:56;--d:2.50s;--t:1.34s"><b>ELBA/SAY ~E </b>Your data is kept confidential through Elba.</p>
+      <p class="say" style="--n:49;--d:4.19s;--t:1.18s"><b>ELBA/SAY ~E </b>Only you know your service passwords.</p>
+      <p class="say" style="--n:42;--d:5.72s;--t:1.01s"><b>ELBA/SAY ~E </b>Your notes will remain secret.</p>
+      <p class="say" style="--n:56;--d:7.08s;--t:1.34s"><b>ELBA/SAY ~E </b>The files will be hidden under lock and key.</p>
+      <p><span class="caret" aria-hidden="true"></span></p>
     </div>
+  </section>
+</div>
 
-    <footer id="contacts">
-        <script src="../../../js/footer.js"></script>
-    </footer>
+<main>
+<div class="wrap">
+
+<section id="about" aria-labelledby="h-about">
+  <h2 id="h-about">What Elba is</h2>
+  <p class="text">Elba keeps three kinds of secrets in a single encrypted file: service passwords, notes and files. You open the vault in the terminal with one master password, work with it from the keyboard, and lock it again.</p>
+  <p class="text">Nothing leaves your computer. Elba contains no network code, so it cannot sync, phone home or update itself. A small interface in the spirit of the classic Unix tools hides the cryptography: you add, view and edit entries, and the vault does the rest.</p>
+</section>
+
+<section id="features" aria-labelledby="h-features">
+  <h2 id="h-features">What it keeps</h2>
+  <dl class="files">
+    <dt>passwords/</dt>
+    <dd>Logins for your services. Generate strong passwords, copy one to the clipboard for 20 seconds, and show it on screen only when you ask. Elba locks itself after you stop typing.</dd>
+    <dt>notes/</dt>
+    <dd>A Markdown editor is built in: headings, bold, italic, links, lists, code and tables, with a live preview. Notes are never written to temporary files, and unsaved text is saved when the vault locks.</dd>
+    <dt>files/</dt>
+    <dd>Encrypt a single file or a whole folder. To edit one, open it in a RAM session, work in your usual application, and save it back encrypted. When the vault locks, the plain copy is wiped.</dd>
+  </dl>
+</section>
+
+<section id="security" aria-labelledby="h-security">
+  <h2 id="h-security">How the vault is protected</h2>
+  <dl class="facts">
+    <dt>master password</dt>
+    <dd>Turned into a key with Argon2id. Elba calibrates the cost so unlocking takes about a second on your machine, and you can recalibrate it later.</dd>
+    <dt>encryption</dt>
+    <dd>XChaCha20-Poly1305. Every 64 KiB block is authenticated, so changed, swapped or cut-off data is detected instead of silently accepted.</dd>
+    <dt>one file</dt>
+    <dd>The vault grows in 8 MiB steps and unused space is random, so the number and size of your items stay hidden. Item names are encrypted too.</dd>
+    <dt>in memory</dt>
+    <dd>Keys and secrets are wiped after use, core dumps are disabled, and the clipboard is cleared automatically.</dd>
+    <dt>no surprises</dt>
+    <dd>No telemetry, no automatic updates and no hidden network traffic. Run <code>elba --selftest</code> to check the cryptographic primitives against known-answer vectors.</dd>
+  </dl>
+  <h3>What Elba does not protect against</h3>
+  <ul class="limits">
+    <li>Malware or a keylogger on your computer while the vault is open.</li>
+    <li>A compromised operating system or firmware.</li>
+    <li>Someone forcing you to unlock the vault.</li>
+    <li>A weak master password. Use a long passphrase.</li>
+    <li>Old copies of the vault file: a copy made before you changed the password still opens with the old one.</li>
+  </ul>
+</section>
+
+<section id="screens" aria-labelledby="h-screens">
+  <h2 id="h-screens">Screenshots</h2>
+  <div class="shots">
+    <figure>
+      <!-- REPLACE the .shot box with: <img src="screenshots/login.png" alt="Elba login screen with the ELBA logo and master password prompt" width="1600" height="1000" loading="lazy"> -->
+      <div class="shot">screenshots/login.png</div>
+      <figcaption>Login: the logo is drawn by a laser, then the master password prompt.</figcaption>
+    </figure>
+    <figure>
+      <!-- REPLACE the .shot box with: <img src="screenshots/notes.png" alt="Elba Markdown notes editor in the terminal" width="1600" height="1000" loading="lazy"> -->
+      <div class="shot">screenshots/notes.png</div>
+      <figcaption>Notes: built-in Markdown editor with syntax highlighting and preview.</figcaption>
+    </figure>
+    <figure>
+      <!-- REPLACE the .shot box with: <img src="screenshots/files.png" alt="Elba file list with encrypted files and folders" width="1600" height="1000" loading="lazy"> -->
+      <div class="shot">screenshots/files.png</div>
+      <figcaption>Files: encrypt, decrypt and open files and folders.</figcaption>
+    </figure>
+    <figure>
+      <!-- REPLACE the .shot box with: <img src="screenshots/encrypting.png" alt="Elba encryption progress screen with the decorative animation" width="1600" height="1000" loading="lazy"> -->
+      <div class="shot">screenshots/encrypting.png</div>
+      <figcaption>Encrypting: real progress, with an optional decorative animation.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="install" aria-labelledby="h-install">
+  <h2 id="h-install">Install and run</h2>
+  <p class="text">Elba runs in a terminal on macOS and Linux. Building it needs a current stable Rust toolchain. A Homebrew formula is planned and is not available yet.</p>
+<pre class="code"><span class="c"># build from source</span>
+<span class="p">$</span> git clone https://github.com/Berliner187/elba-whiskey.git
+<span class="p">$</span> cd elba-whiskey
+<span class="p">$</span> cargo build --release
+
+<span class="c"># try it with a throwaway vault first</span>
+<span class="p">$</span> ELBA_HOME=/tmp/elba-try ./target/release/elba</pre>
+  <p class="text">On first start Elba shows its logo, then asks you to create a master password. There is no reset: if you forget it, the data is gone. Without <code>ELBA_HOME</code> the vault is stored at <code>~/.elba/vault.elba</code>.</p>
+</section>
+
+<section id="story" aria-labelledby="h-story">
+  <h2 id="h-story">History</h2>
+  <ol class="story">
+    <li>
+      <time datetime="2020-12-02">December 2, 2020</time>
+      <h3><a href="https://github.com/Berliner187/pwManager">pwManager</a></h3>
+      <p>The first commits of pwManager, a small password manager. This is where the project starts.</p>
+    </li>
+    <li>
+      <time datetime="2021-04-15">April 15, 2021</time>
+      <h3>Elba is founded</h3>
+      <p>Elba becomes the successor to pwManager, with its own repository and name.</p>
+    </li>
+    <li>
+      <time datetime="2021">2021 and after</time>
+      <h3><a href="https://github.com/Berliner187/elba/tree/delta">Delta, the Python years</a></h3>
+      <p>Over more than a year Elba grows into a terminal vault for passwords, notes and file encryption. The Delta branch, named after the river delta, is the line that carried it through this period.</p>
+    </li>
+    <li>
+      <time datetime="2026">2026</time>
+      <h3>Whiskey Uannar, version 2.0</h3>
+      <p>Elba is rewritten from scratch in Rust: a new encrypted file format with Argon2id and XChaCha20-Poly1305, a built-in Markdown editor, and RAM sessions for files. The terminal comes first, and it is in alpha.</p>
+    </li>
+    <li>
+      <time>Next</time>
+      <h3>Fenech Vannrora, version 3.x</h3>
+      <p>A full desktop app with keyboard shortcuts, after the terminal release has been debugged and tested. The name comes from a note written more than five years ago.</p>
+    </li>
+  </ol>
+</section>
+
+<section id="faq" aria-labelledby="h-faq">
+  <h2 id="h-faq">Questions</h2>
+<details><summary>Does Elba sync to the cloud?</summary><p>No. Elba has no accounts and no network code. Your vault is one file on your disk. If you want it on another machine, copy the file yourself.</p></details>
+<details><summary>Where is my data stored?</summary><p>In a single file, by default ~/.elba/vault.elba. Use elba --vault PATH to keep it somewhere else, for example on an encrypted USB drive.</p></details>
+<details><summary>Which systems does it run on?</summary><p>macOS and Linux, in any modern terminal. Windows is not supported. A native macOS app is planned for the 3.x line.</p></details>
+<details><summary>Can I recover a forgotten master password?</summary><p>No. There is no reset and no backdoor. If the password is lost, the data is gone. Choose a long passphrase and keep a copy of the vault file.</p></details>
+<details><summary>Has Elba been audited?</summary><p>Not independently, not yet. The project is in alpha. It uses well-known libraries instead of custom cryptography, ships with self-tests, and documents what it does not protect against, but you should not trust it with anything you cannot afford to lose.</p></details>
+<details><summary>Is it free and open source?</summary><p>Yes. Elba is released under the MIT license and the source code is public.</p></details>
+<details><summary>What happened to the Python version?</summary><p>The Python line, called Delta, is no longer maintained and has weak key derivation. Version 2.0 is a new encrypted format written in Rust, so there is no importer yet. Do not keep using Delta for anything important.</p></details>
+<details><summary>Why Rust?</summary><p>Memory safety, a small fast binary, and good tooling for wiping secrets from memory. The core is written without unsafe code.</p></details>
+</section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Links">
+      <a href="https://github.com/Berliner187/elba-whiskey">Source</a>
+      <a href="https://github.com/Berliner187/elba/tree/delta">Delta (Python, unmaintained)</a>
+      <a href="https://github.com/Berliner187/pwManager">pwManager</a>
+      <a href="/">All projects</a>
+    </nav>
+    <p>Elba 2.0.0_ALPHA "Whiskey Uannar" by Berliner187. Released under the MIT license.</p>
+    <p>Founded as pwManager on December 2, 2020. Elba since April 15, 2021.</p>
+  </div>
+</footer>
+
+
+<noscript><img src="https://mc.yandex.ru/watch/113935909" style="position:absolute;left:-9999px" alt=""></noscript>
+<script>
+/* GitHub stars: after first paint, cached for the session. Width is reserved, so nothing shifts. */
+(function(){
+  var el=document.getElementById('starn'),k='golosok-stars';
+  if(!el||!window.fetch)return;
+  try{var c=sessionStorage.getItem(k);if(c){el.textContent=c;return}}catch(e){}
+  function run(){
+    fetch('https://api.github.com/repos/Berliner187/Golosok')
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(d){
+        if(d&&typeof d.stargazers_count==='number'){
+          el.textContent=d.stargazers_count;
+          try{sessionStorage.setItem(k,d.stargazers_count)}catch(e){}
+        }
+      }).catch(function(){});
+  }
+  'requestIdleCallback' in window?requestIdleCallback(run,{timeout:2000}):setTimeout(run,300);
+})();
+
+/* Yandex.Metrika: loaded after the page is rendered */
+window.addEventListener('load',function(){
+  setTimeout(function(){
+    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
+    for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r)return}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+    (window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=113935909','ym');
+    ym(113935909,'init',{ssr:true,clickmap:true,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});
+  },0);
+});
+</script>
 
 </body>
 </html>
